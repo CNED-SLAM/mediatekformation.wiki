@@ -1,0 +1,312 @@
+Le but est d'installer et configurer Keycloak en ligne et en HTTPS pour pouvoir l'exploiter en toute sécurité. Il pourra alors être utilisé par un site en ligne (HTTP ou HTTPS) ou même une application locale.
+
+Remarque : 
+Pour ne pas avoir de surprises, respectez les versions proposées. Si ces versions ne sont plus disponibles, essayez de vous adapter. Pour les étudiants du CNED, en cas de blocage, posez des questions dans la zone d'échange de votre espace de formation.
+<h1>Partie 1 : Installer Keycloak dans une VM</h1>
+Keycloak peut être installé dans une VM en ligne. La suite explique comment créer une VM dans Microsoft Azure, en partant du principe que vous avez un compte. 
+Il est possible de l'installer dans une VM Linux ou Windows. 
+Les 2 possibilités sont présentées, sachant que :
+- VM Linux : rapide et simple en suivant le guide (mais modifications plus complexes pour les non-initiés, cependant à priori, une fois la VM créée, il ne doit pas y avoir à faire de modifications de paramétrages).
+- VM Windows : plus facile au niveau paramétrage (en cas de modifications) mais très lourde et extrêmement lente.
+Il est conseillé de créer une VM Linux.
+<strong>Un immense merci aux 2 étudiants qui ont réalisé le mode opératoire sous Linux : un remarquable travail qui a pour conséquence de permettre à tout le monde de bénéficier d’une solution efficace et optimale.</strong>
+<h2>Solution 1 : Keycloak dans une VM Linux</h2>
+<h3>1.1 Créer et paramétrer une VM</h3>
+<h4>1.1.1 Créer la VM</h4>
+Se connecter à Azure avec votre compte.
+Aller dans "Machines virtuelles", cliquer sur "Créer > Machine virtuelle Azure".
+Dans la page "Créer une machine virtuelle", renseigner les zones suivantes :
+- Groupe de ressources : sélectionner un nom existant ou à défaut, en créer un (peu importe le nom)
+- Nom de machine virtuelle : vmKeycloak (ou un autre nom, au choix)
+- Région : (Europe) France Central
+- Image : "Ubuntu Server 20.04 LTS - x64 de la 2e génération" (ou toute image Ubuntu ou Debian ayant 1 Go de RAM)
+- architecture: x64
+- Taille : 1 processeur virtuel 1 Gio de mémoire (8,61 $/mois)
+- Type d'authentification : Mot de passe
+-> nom utilisateur : sio (ou un autre nom, au choix)
+-> mot de passe : (au choix mais sécurisé et respectant les critères imposés)
+- Sélectionner les ports d'entrée : tout sélectionner (http, HTTPS, SSH, RDP)
+- Laisser les valeurs par défaut pour tout le reste
+- Cliquer directement "Valider et créer"
+Une fois la validation réussie, cliquer sur "Créer".
+Une fois le déploiement effectué, cliquer sur "Accéder à la ressource".
+<h4>1.1.2 Paramétrer le DNS</h4>
+Dans la vue d'ensemble qui s'affiche, partie droite, cliquer sur "Non configurée" à droite de "Nom DNS".
+Dans la nouvelle page, "Etiquette de nom DNS", donner un nom (par exemple monkeycloak : c'est le nom qui va être utilisé dans la suite de ce guide). Attention, le nom DNS devant être unique, il est possible qu'un nom soit refusé : il faudra en trouver un autre.
+Cliquer sur "Enregistrer" (en haut).
+Attendre l'enregistrement.
+Cliquez sur vmKeycloak (dans le fil d'ariane, en haut).
+De retour dans cette page de vue d'ensemble, recharger la page pour voir apparaître le nom DNS à la place de "Non configurée". Normalement il devrait y avoir :
+monkeycloak.francecentral.cloudapp.azure.com
+<h4>1.1.3 Paramétrer les ports</h4>
+Dans le menu de gauche, partie "Paramètres", sélectionner "Mise en réseau". La liste des ports apparait.
+Cliquer à droite sur "Ajouter une règle de port d'entrée".
+Dans la zone de droite ouverte, renseigner les champs suivants :
+- Plage de ports de destination : 443
+- Nom : Port_443 (en réalité, le nom est libre)
+Normalement la priorité est à 350 (ou en tout cas, une valeur différente de celles déjà affichées dans la liste existante). Si elle est en rouge car la valeur existe déjà, la changer.
+Laisser les autres options par défaut (en particulier Source, Destination et Protocole "Any", Action "Autoriser").
+Cliquer sur "Ajouter".
+Attendre la fin de la création de la règle : elle doit ensuite être ajoutée dans le tableau.
+<h4>1.1.4 Gérer la VM</h4>
+Revenir à la vue d'ensemble (qui contient, entre autres, l'adresse IP et le DNS).
+C'est aussi là qu'il sera possible d'arrêter la VM (quand elle n'est pas utilisée, ce qui est conseillé, mais il faudra faire attention à la nouvelle adresse IP en démarrant à nouveau la VM, cependant le DNS ne change pas).
+Une fois que la VM ne sera plus utile, il faudra la supprimer en cochant bien toutes les ressources pour tout supprimer, afin de ne pas utiliser des crédits inutilement.
+<h3>1.2 Utiliser la VM</h3>
+Maintenant que la VM est créée, il va être possible de l'utiliser.
+<h4>1.2.1 Accéder à la VM</h4>
+Il est possible d'accéder à la VM à distance afin de taper les différentes commandes. Le but est d'y accéder en SSH. Il existe différents utilitaires pour le faire. Vous pouvez par exemple utiliser Putty (à télécharger sur le site putty.org en prenant le permier proposé). Si vous avez l'habitude d'un autre logiciel, aucun souci.
+Une fois le logiciel installé, lancez-le.
+Dans la fenêtre qui s'ouvre, copier l'adresse IP de la VM, sélectionner SSH puis "Open". Si une fenêtre d'avertissement s'ouvre, cliquez sur "oui".
+Au bout d'un moment, la fenêtre de la VM apparait.
+Le login et le pwd précédemment donnés lors de la création de la VM, sont demandés. Si la saisie est correcte, vous devriez obtenir le prompte linux, du genre :
+login@nomVm
+A partir de là, un ensemble de commandes doivent être tapées pour installer et configurer les différents outils. Pour copier/coller une commande, copier la commande puis clic droit dans la fenêtre de la console Linux pour la coller puis valider pour exécuter la commande. Contrôler que chaque commande fonctionne avant de passer à la suivante (soit retour direct au prompt, soit un ensemble d'ordres exécutés mais jamais de message d'erreur). Les commandes tenant sur plusieurs lignes doivent être collées en une fois.
+<h4>1.2.2 Installer JDK 18.0.1</h4>
+Taper les commandes suivantes :
+<pre><code>sudo apt update</code></pre>
+<pre><code>sudo apt upgrade</code></pre>
+<pre><code>sudo mkdir -p /usr/java/openjdk</code></pre>
+<pre><code>cd /usr/java/openjdk</code></pre>
+Ici le prompt a changé pour se positionner dans le nouveau dossier.
+La commande suivante est sur une seule ligne
+<pre><code>sudo wget https://download.java.net/java/GA/jdk18.0.1.1/65ae32619e2f40f3a9af3af1851d6e19/2/GPL/openjdk-18.0.1.1_linux-x64_bin.tar.gz</code></pre>
+<pre><code>sudo tar -xzvf openjdk-18.0.1.1_linux-x64_bin.tar.gz</code></pre>
+<pre><code>echo 'JAVA_HOME=/usr/java/openjdk/jdk-18.0.1.1' | sudo tee -a /etc/profile</code></pre>
+<pre><code>echo 'PATH=$PATH:$HOME/bin:$JAVA_HOME/bin' | sudo tee -a /etc/profile</code></pre>
+<pre><code>echo 'export JAVA_HOME' | sudo tee -a /etc/profile</code></pre>
+<pre><code>echo 'export PATH' | sudo tee -a /etc/profile</code></pre>
+<pre><code>sudo update-alternatives --install "/usr/bin/java" "java" "/usr/java/openjdk/jdk-18.0.1.1/bin/java" 1</code></pre>
+<pre><code>sudo update-alternatives --install "/usr/bin/javac" "javac" "/usr/java/openjdk/jdk-18.0.1.1/bin/javac" 1</code></pre>
+<pre><code>java -version</code></pre>
+Avec cette dernière commande, si jdk s'est installé corerctement, on  obtient l'affichage de la version.
+<h4>1.2.3 Installer keycloak 19.0.1</h4>
+Taper les commandes suivantes :
+<pre><code>cd /usr</code></pre>
+<pre><code>sudo wget https://github.com/keycloak/keycloak/releases/download/19.0.1/keycloak-19.0.1.tar.gz</code></pre>
+<pre><code>sudo tar -xzvf keycloak-19.0.1.tar.gz</code></pre>
+<h4>1.2.4 Installer Apache</h4>
+Taper les commandes suivantes :
+<pre><code>sudo apt-get install apache2 -y</code></pre>
+<pre><code>sudo systemctl start apache2.service</code></pre>
+<pre><code>sudo systemctl status apache2.service</code></pre>
+Si après cette dernière commande, le prompt ne réapparait pas mais un message du genre "Lines 1-14/14 (END), faire "Ctrl-C" et valider pour retrouver le prompt.
+A ce niveau, il est possible de tester l'accès à la VM de l'extérieur, en HTTP, en passant pas un navigateur :
+Ouvrir un navigateur et taper le nom de domaine de la VM, précédé de "HTTP://". Si tout a bien fonctionné, la page "Apache" doit apparaitre.
+<h4>1.2.5 Installer Cerbot</h4>
+Pour que Keycloak soit accessible en HTTPS, il faut installer un certificat. Cerbot va permettre d'obtenir ce certificat.
+Taper les commandes suivantes :
+<pre><code>sudo apt install snapd</code></pre>
+<pre><code>sudo snap install --classic certbot</code></pre>
+<pre><code>sudo ln -s /snap/bin/certbot /usr/bin/certbot</code></pre>
+<pre><code>sudo certbot --apache</code></pre>
+- Entrer un email valide.
+- Répondre Y pour valider les termes.
+- Répondre N pour la question suivante (pour exploiter l'email).
+- Entrer votre nom de domaine (DNS) : exemple : monkeycloak.francecentral.cloudapp.azure.com
+Pour cette commande, une adresse mail valide est demandé, puis, il faut répondre Y pour accepter les termes du contrat et enfin, N pour refuser la newsletter. Il faut ensuite entrer votre nom de domaine qui devrait ressembler à : monkeycloak.francecentral.cloudapp.azure.com
+Cette fois, il est possible de tester l'accès à la VM de l'extérieur, en HTTPS.
+Ouvrir un navigateur et taper le nom de domaine de la VM, précédé de "HTTPS://". La page Apache apparait à nouveau.
+<h4>1.2.6 Installer Screen</h4>
+Taper la commande :
+<pre><code>screen</code></pre>
+pour vérifier si screen est installé.
+Si ce n'est pas le cas, taper la commande :
+<pre><code>sudo apt-get install screen</code></pre>
+<h4>1.2.7 Mettre en service Keycloak</h4>
+Taper les commandes suivantes :
+<pre><code>sudo chmod -R 777 keycloak-19.0.1/</code></pre>
+<pre><code>cd keycloak-19.0.1/bin/</code></pre>
+<pre><code>sudo service apache2 stop</code></pre>
+<pre><code>sudo su</code></pre>
+Pour les 2 commandes suivantes, remplacer "nomutilisateur" et "motdepasse" par le nom d'utilisateur et le mot de passe que vous voulez donner à l'admin Keycloak. Attention, Keycloak étant en ligne, mettez des informations sécurisées.
+<pre><code>export KEYCLOAK_ADMIN=nomutilisateur</code></pre>
+<pre><code>export KEYCLOAK_ADMIN_PASSWORD=motdepasse</code></pre>
+Remplacer "nomDuScreen" par le nom que vous voulez. Cela va permettre de lancer le processus qui restera lancé malgré la fermeture de la session.
+<pre><code>screen -S nomDuScreen</code></pre>
+Pour la commande suivante, mettre le bon nom de domaine (3 fois). 
+<pre><code>./kc.sh start --hostname=monkeycloak.francecentral.cloudapp.azure.com --https-certificate-file=/etc/letsencrypt/live/monkeycloak.francecentral.cloudapp.azure.com/fullchain.pem --https-certificate-key-file=/etc/letsencrypt/live/monkeycloak.francecentral.cloudapp.azure.com/privkey.pem --https-port=443</code></pre>
+Tester à nouveau l'accès au nom de domaine en HTTPS. C'est la page Keycloak qui apparait.
+A partir de là, passer à la "Partie 2 : utiliser Keycloak" qui donne entre autres, toutes les informations pour le configurer.
+<h2>Solution 2 : Keycloak dans une VM Windows</h2>
+Bien sûr, si vous avez opté pour la solution 1 (Keycloak dans une VM Linux), vous ne devez pas suivre cette solution.
+<h3>2.1 Créer et paramétrer une VM</h3>
+<h4>2.1.1 Créer la VM</h4>
+Se connecter à Azure avec votre compte.
+Aller dans "Machines virtuelles", cliquer sur "Créer > Machine virtuelle Azure".
+Dans la page "Créer une machine virtuelle", renseigner les zones suivantes :
+- Groupe de ressources : sélectionner un nom existant ou à défaut, en créer un (peu importe le nom)
+- Nom de machine virtuelle : vmKeycloak (ou un autre nom, au choix)
+- Région : (Europe) France Central
+- Image : Windows 10 Pro
+- Taille : 1 processeur virtuel 1 Gio de mémoire (8,61 $/mois)
+- Type d'authentification : Mot de passe
+-> nom utilisateur : sio (ou un autre nom, au choix)
+-> mot de passe : (au choix mais sécurisé et respectant les critères imposés)
+- Sélectionner les ports d'entrée : tout sélectionner (http, HTTPS, SSH, RDP)
+- Laisser les valeurs par défaut pour tout le reste
+- Cliquer directement "Valider et créer"
+Une fois la validation réussie, cliquer sur "Créer".
+Une fois le déploiement effectué, cliquer sur "Accéder à la ressource".
+<h4>2.1.2 Paramétrer le DNS</h4>
+Dans la vue d'ensemble qui s'affiche, partie droite, cliquer sur "Non configurée" à droite de "Nom DNS".
+Dans la nouvelle page, "Etiquette de nom DNS", donner un nom (par exemple monkeycloak : c'est le nom qui va être utilisé dans la suite de ce guide). Attention, le nom DNS devant être unique, il est possible qu'un nom soit refusé : il faudra en trouver un autre.
+Cliquer sur "Enregistrer" (en haut).
+Attendre l'enregistrement.
+Cliquez sur vmKeycloak (dans le fil d'ariane, en haut).
+De retour dans cette page de vue d'ensemble, recharger la page pour voir apparaître le nom DNS à la place de "Non configurée". Normalement il devrait y avoir :
+monkeycloak.francecentral.cloudapp.azure.com
+<h4>2.1.3 Paramétrer les ports</h4>
+Dans le menu de gauche, partie "Paramètres", sélectionner "Mise en réseau". La liste des ports apparait.
+Cliquer à droite sur "Ajouter une règle de port d'entrée".
+Dans la zone de droite ouverte, renseigner les champs suivants :
+- Plage de ports de destination : 443
+- Nom : Port_443 (en réalité, le nom est libre)
+Normalement la priorité est à 370 (ou en tout cas, une valeur différente de celles déjà affichées dans la liste existante). Si elle est en rouge car la valeur existe déjà, la changer.
+Laisser les autres options par défaut (en particulier Source, Destination et Protocole "Any", Action "Autoriser").
+Cliquer sur "Ajouter".
+Attendre la fin de la création de la règle : elle doit ensuite être ajoutée dans le tableau.
+<h4>2.1.4 Gérer la VM</h4>
+Revenir à la vue d'ensemble (qui contient, entre autres, l'adresse IP et le DNS).
+C'est aussi là qu'il sera possible d'arrêter la VM (quand elle n'est pas utilisée, ce qui est conseillé, mais il faudra faire attention à la nouvelle adresse IP en démarrant à nouveau la VM, cependant le DNS ne change pas).
+Une fois que la VM ne sera plus utile, il faudra la supprimer en cochant bien toutes les ressources pour tout supprimer, afin de ne pas utiliser des crédits inutilement.
+<h3>2.2 Utiliser la VM</h3>
+Maintenant que la VM est créée, il va être possible de l'utiliser.
+<h4>2.2.2 Accéder à la VM</h4>
+Il est possible d'accéder à la VM à distance.
+Dans le menu Démarrer de Windows, taper "rdp" pour obtenir "Connexion Bureau à distance".
+Dans la fenêtre qui s'ouvre, copier l'adresse IP de la VM puis "Connexion".
+Au bout d'un moment, la fenêtre de la VM apparait avec Windows qui se lance.
+Le login et le pwd précédemment donnés lors de la création de la VM, sont demandés.
+<h4>2.2.3 Installer OpenJDK</h4>
+Attention, la VM étant peu puissante, tout va être assez lent.
+Une fois la VM lancée, il faut installer OpenJDK pour utiliser Keycloak.
+Pour cela, ouvrir le navigateur et aller sur le site de openjdk :
+"https://openjdk.java.net/":https://openjdk.java.net/
+Dans la nouvelle page, paragraphe "Download", cliquer sur le lien "jdk.java.nt/18".
+Dans la nouvelle page, partie "Builds", cliquez sur "zip" à côté de "Windows/x64".
+Une fois le fichier téléchargé, aller dans Donwloads, clic droit sur le fichier, "Extract all" et choisir comme emplacement "C:\" puis "Extract".
+En racine de C, le dossier "jdk-18.x.x" a été créé.
+Dans les variables d'environnement système :
+- Dans la variable path, ajouter le chemin vers le dossier bin du jdk (du genre "C:\jdk-18.x.x\bin").
+- Créer la variable "JAVA_HOME" et mettre le chemin vers le dossier du jdk (le dossier racine, donc du genre "C:\jdk-18.x.x").
+Enregistrer.
+<h4>2.2.4 Installer Keycloak</h4>
+<h5>2.2.4.1 Récupérer Keycloak</h5>
+Sachant qu'il faut récupérer la version 19.0.1, vous ne la trouverez pas directement sur le site Keycloak. Allez sur le github : 
+https://github.com/keycloak/keycloak/releases/tag/19.0.1
+et prenez le fichier : 
+keycloak-19.0.1.zip
+Une fois le fichier téléchargé. Le dézipper en racine de C.
+Une fois dézippé, renommer le dossier en "keycloak".
+<h5>2.2.4.2 Lancer Keycloak</h5>
+Ouvrir une fenêtre de commandes en mode admin.
+Aller dans le dossier "C:\keycloak\bin".
+Pour lancer Keycloak, taper la commande :
+<pre><code>kc.bat start-dev</code></pre>
+Attendre la fin du démarrage (c'est long).
+Laisser la fenêtre ouverte (la fermer reviendrait à fermer Keycloak).
+Dans le navigateur, aller à l'adresse :
+localhost:8080
+<h4>2.2.5 Configurer Keycloak</h4>
+Dans la VM Windows, il est possible de configurer directement Keycloak, avant même de lui donner accès à partir de l'extérieur.
+Suivre les instructions données dans "Partie 2 : Utiliser Keycloak", sous partie "2 Configurer Keycloak".
+<h4>2.2.6 Finaliser la configuration de Keycloak</h4>
+Dans la fenêtre de commandes, faire Ctrl-C puis "Y" à la question "Terminate batch job" pour revenir au prompt (ou fermer la fenêtre et en ouvrir une nouvelle en retournant dans le dossier C:\keycloak\bin).
+Taper la commande :
+<pre><code>kc.bat build</code></pre>
+Attendre le retour du prompt.
+<h4>2.2.7 Installer le certificat</h4>
+Pour que Keycloak soit accessible en HTTPS, il faut installer un certificat.
+<h5>2.2.7.1 Installer Xampp</h5>
+Pour obtenir le certificat, le plus simple est d'avoir un serveur Apache. Pour cela, Xampp fera l'affaire (plus léger que wamp).
+Aller sur la page de download de Xampp :
+"https://www.apachefriends.org/download.html":https://www.apachefriends.org/download.html
+Partie Windows, récupérer le premier en cliquant sur "Download" (au moment de la rédaction de ce guide, c'est la version pour PHP 7.4.28).
+Une fois récupéré, lancer l'installation.
+Si une fenêtre warning apparait, cliquer sur Ok. Prendre les options par défaut (excepté décocher la case "Learn more about Bitnami for XAMPP").
+Normalement, la console de Xampp apparait (sinon, lancer Xampp). Dans la console, cliquer juste sur "Start" de "Apache" (Apache devient vert).
+Vérifier que tout fonctionne en tapant l'adresse du DNS de la VM dans un navigateur (en dehors de la VM) : normalement la page d'accueil de Xampp doit apparaître.
+<h5>2.2.7.2 Installer Certbot</h5>
+Certbot va permettre d'obtenir un certificat.
+Aller sur le site de certbot :
+"https://certbot.eff.org/":https://certbot.eff.org/
+Cliquer sur "Get Certbot instructions", choisir "Apache" on "Windows" puis, plus bas dans la fenêtre, partie "Installation instructions", cliquer sur le lien de download.
+Une fois le fichier téléchargé, lancer l'installation.
+Une fois l'installation terminée, ouvrir une fenêtre de commandes en mode admin et taper la commande :
+<pre><code>certbot certonly --webroot</code></pre>
+- Entrer un email valide.
+- Répondre Y pour valider les termes.
+- Répondre N pour la question suivante (pour exploiter l'email).
+- Entrer votre nom de domaine (DNS) : exemple : monkeycloak.francecentral.cloudapp.azure.com
+- Entrer le web root : C:\xampp\htdocs
+Retour au prompt.
+Normalement, dans la liste des informations affichées, il doit y avoir "Successfully received certificate" suivi des 2 noms de fichiers créés (fullchain.pem et privkey.pem) et leur emplacement (normalement dans C:\Certbot\live\monkeycloak.francecentral.cloudapp.azure.com\).
+Stopper Apache et fermer Xampp.
+<h4>2.2.8 Lancer le serveur Keycloak en HTTPS</h4>
+Dans une fenêtre de commandes lancée en mode admin, dossier C:\keycloak\bin, lancer la commande suivante (en mettant <strong>le bon nom de DNS</strong>). Si Certbot a été installé comme expliqué plus haut, normalement les chemins des fichiers sont corrects.
+<pre><code>kc.bat start --hostname=monkeycloak.francecentral.cloudapp.azure.com --https-certificate-file=C:\Certbot\live\monkeycloak.francecentral.cloudapp.azure.com\fullchain.pem --https-certificate-key-file=C:\Certbot\live\monkeycloak.francecentral.cloudapp.azure.com\privkey.pem --https-port=443</code></pre>
+<h1>Partie 2 : utiliser Keycloak</h1>
+Le serveur est maintenant accessible en HTTPS.
+<h2>1 Accéder directement au serveur Keycloak</h2>
+A partir d'un navigateur (en dehors de la VM), aller à l'adresse :
+https://monkeycloak.francecentral.cloudapp.azure.com/
+(attention, mettre le bon nom de DNS)
+<h2>2 Configurer Keycloak</h2>
+Une fois l'accès à la page Keycloak (en local ou à distance) il est possible de le configurer.
+Créer le compte admin en renseignant username, password sécurisé (car la VM est en ligne) puis "Create" : cette étape n'apparaîtra pas si le compte admin a déjà été créé.
+Cliquer sur "Administation console", saisir le login et password.
+<h3>2.1 Créer le royaume</h3>
+Dans master, choisir "create realm" pour créer un nouveau royaume en lui donnant un nom (par exemple "myapplis") puis "Create".
+Attention, ce nom doit être identique à celui configuré dans l'application qui utilise Keycloak (par exemple, pour l'application Symfony c'est le nom de "realm" dans le fichier "knpu_oauth2_client.yaml" qui est dans "config > packages").
+<h3>2.2 Créer le client</h3>
+Dans Clients, cliquer sur "Create client".
+Donner un id au client (Client ID) qui correspondra à l'application qui sollicite Keycloak (pour l'application "mesvoyages", c'est le nom "mesvoyages" qui avait été donné) puis "Save".
+Attention, ce nom doit être identique à celui configuré dans l'application qui utilise Keycloak (par exemple, pour l'application Symfony c'est le nom de "KEYCLOAK_CLIENTID" dans le fichier ".env").
+Vous pouvez saisir la même valeur pour le Name.
+Lors des différentes étapes de création du client, contrôlez les paramètres suivants :
+- Client type : OpenID Connect
+- Always display in console : Off
+- Client authentication : On
+- Authorisation : Off
+- Standard flow : On
+- Implicit flow : On
+- Direct access grants : On
+- Service accounts roles : Off
+- OAuth 2.0 Device Authorization Grant : Off
+- OIDC CIBA Grant : Off
+Pensez à enregistrer (Save en bas). Une fois le client créé, vous êtes normalement dans l'onglet "Settings". Faites les contrôles et modifications suivantes :
+- Enabled : On (en haut à droite)
+- Valid redirect URIs (dans Access settings) : *
+- Consent required (dans Login settings) : On
+- Display client on screen : On
+- Front channel logout (dans logout settings) : Off
+- Backchannel logout session required : On
+- Backchannel logout revoke offline sessions : Off
+Pensez à enregistrer (Save en bas)
+Toujours sur ce client, allez dans l'onglet "Credentials".
+Puisque vous avez défini un accès "confidential", vous avez un code secret (c'est le "client secret").
+Copiez ce code secret et gardez-le : il va être inséré dans un fichier du projet.
+<h3>2.3 Créer un utilisateur</h3>
+Dans "Users", cliquer sur "Create new user".
+Donner le nom de l'utilisateur qui doit avoir les droits pour accéder à certaines parties de l'application (par exemple la partie "admin").
+Donner un email (peu importe), Enabled (ON), Email Verified (OFF), puis "Create".
+Aller dans "Credentials" pour définir un mot de passe  (sécurisé), sans oublier de mettre
+"Tempory" à OFF.
+<h3>2.4 Ne pas enregistrer les cookies</h3>
+Pour que la demande de déconnexion se fasse correctement, mettre les cookies à "Disabled" (Authentication > Flows > Browser > Cookie)
+<h2>3 Utiliser Keycloak à partir d'une application</h2>
+Dans l'application qui veut accéder à Keycloak, il faut donner les bonnes valeurs aux 3 variables KEYCLOAK du fichier .env : 
+- KEYCLOAK_APP_URL : https://monkeycloak.francecentral.cloudapp.azure.com (avec le bon nom de DNS)
+- KEYCLOAK_SECRET : mettre la clé précédemment enregistrée
+- KEYCLOAK_CLIENTID : mettre l'ID du client créé dans Keycloak
+Une fois le site installé chez un hébergeur, lancer le site et tenter d'accéder à la partie demandant une authentification. Normalement tout fonctionne.
+Il est même possible de tester à partir du site en local, en le configurant pour qu'il accède à Keycloak en ligne.
+S'il y a un problème pour accéder à Keycloak à partir d'un site http, alors il faut faire une modification dans la configuration Keycloak : aller dans le royaume, "Realm settings", onglet General et mettre "none" dans "Require SSL", puis "Save".
+<br />
+<hr>
+<strong>Important</strong>
+L'utilisation d'une VM dans Azure coûte des crédits. Il est conseillé de supprimer la VM quand vous n'en avez plus besoin.
+Pensez à vérifier les crédits qui vous restent :
+<a href="https://www.microsoftazuresponsorships.com/Balance">https://www.microsoftazuresponsorships.com/Balance</a>
+Pour les étudiants du CNED, une fois que votre atelier a été évalué (devoir), vous pouvez supprimer la VM et la recréer au moment où vous rendez votre dossier à votre académie.
