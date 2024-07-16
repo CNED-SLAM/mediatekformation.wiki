@@ -1,0 +1,35 @@
+Remarque : 
+Ces informations sont données à titre indicatif. La BDD de cette application est déjà remplie.
+
+Le but est d'alimenter une BDD avec les informations provenant d'une playlist de Youtube.
+Pour cela, il faut utiliser l'api rest Youtube de Google.
+Voici la syntaxe en GET : 
+https://www.googleapis.com/youtube/v3/playlistItems?part=snippet%2CcontentDetails&maxResults=[valeurmaxResuts]&playlistId=[valeurplaylistId]&key=[valeurkey]
+
+Il faut remplacer les valeurs marquées par "[ ]" par les vraies valeurs : 
+- [valeurmaxResults] : nombre de résultats attendus (par exemple 300 si on veut récupérer 300 vidéos de la playlist).
+- [valeurplaylistId] : id de la playlist (le terme playlist peut ici être pris dans le sens "id de la chaîne YouTube").
+- [valeurkey] : il faut obtenir une clé api YouTube (il existe de nombreux sites qui donnent la démarche). 
+
+A partir de là, on obtient un fichier au format json.
+
+Attention, même en mettant 300 en valeurmaxResults, seuls les 50 premiers résultats sont obtenus. Pour obtenir les suivants, il faut relancer la requête dans l'url, en ajoutant le paramètre "pageToken=" suivi de la valeur donnée dans la variable "nexPageToken" reçue lors de la requête précédente. Donc au final, s'il y a 300 vidéos à récupérer, il y aura 300/50 = 6 fichiers json à récupérer.
+
+Il faut alors convertir chaque fichier au format csv. Il existe des sites qui permettent cette conversion, par exemple : 
+"https://www.aconvert.com/fr/document/json-to-csv/":https://www.aconvert.com/fr/document/json-to-csv/
+
+La première ligne du csv contient les entêtes de colonnes dont les noms contiennent parfois le caractère "/" : il faut remplacer ce caractère par un autre (par exemple "_") pour éviter les bugs.
+Si plusieurs fichiers ont été créés, il est préférable de les fusionner en gardant une seule entête. Attention, il est possible que l'entête ne soit pas identique dans tous les fichiers : il faut alors bien contrôler l'entête et prendre celle qui correspond bien à l'ordre réel des champs.
+
+Le fichier csv peut alors être utilisé pour créer et remplir la BDD. Par exemple, dans phpMyAdmin, il faut se positionner sur la BDD puis aller dans "import", choisir CSV et ne pas oublier de préciser le nom de la table et le fait que la première ligne contient les noms des colonnes.
+
+Une fois la BDD construite, il est possible de supprimer les champs qui ne sont pas intéressants et de renommer les champs restants pour qu'ils soient plus explicites.
+
+Enfin, sachant que dans un projet Symfony, la structure de la BDD va être construite en ligne de commande, alors ce sont juste les inserts qui vont être intéressants. Il faut faire un export de la BDD et ne récupérer que les inserts qui seront exécutés dans la nouvelle BDD créée automatiquement par Symfony.
+
+L'image correspondant à chaque vidéo est accessible en ligne, dans 5 formats différents. Voici comment y accéder : 
+* default : <code>https://i.ytimg.com/vi/<<videoId>>/default.jpg</code>
+* medium : <code>https://i.ytimg.com/vi/<<videoId>>/mqdefault.jpg</code>
+* hight : <code>https://i.ytimg.com/vi/<<videoId>>/hqdefault.jpg</code>
+* standard : <code>https://i.ytimg.com/vi/<<videoId>>/sddefault.jpg</code>
+* maxres : <code>https://i.ytimg.com/vi/<<videoId>>/maxresdefault.jpg</code>
