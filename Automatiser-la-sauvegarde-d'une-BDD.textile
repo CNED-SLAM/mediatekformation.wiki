@@ -1,0 +1,95 @@
+Il existe plusieurs moyens pour gérer la sauvegarde d'une BDD. 
+Voici une solution pour programmer une sauvegarde à fréquence constante (par exemple une sauvegarde quotidienne).
+Cette solution va être présentée sous 2 versions : 
+- Pour un hébergeur sous Linux (ici, PlanetHoster mais ce serait la même logique pour un autre hébergeur sous Linux qui accepte une tâche "cron").
+- Pour Windows (par exemple dans le cas du déploiement dans une VM Windows).
+
+<strong>Attention :
+PlanetHoster a malheureusement changé son offre gratuite qui ne permet plus d'insérer des tâches Cron :-(
+Ca veut dire qu'il faudrait trouver un hébergeur. En attendant que je trouve de mon côté et si vous ne trouvez pas de votre côté, suivez tout de même toute la démarche pour l'expliquer dans le compte rendu, puis terminez en précisant que l'exécution du script n'est pas possible dans la version gratuite de l'offre de l'hébergeur.</strong>
+<h3>Démarche sous Linux (si déploiement chez un hébergeur)</h3>
+<h4>Créer un fichier de script</h4>
+Le script suivant doit permettre d'enregistrer le script de la bdd, dans un fichier nommé "bddbackup_" suivi de la date et l'extension ".sql.gz", dans le dossier "savebdd" en racine du compte. Sous PlanetHoster, le chemin pour arriver à un dossier est "\home\" suivi du login du compte (ftp), suivi de "\" et du nom du dossier concerné. Par la suite, on va partir du principe qu'on a créé le dossier "savebdd" en racine du compte (donc au même niveau que "www") chez PlanetHoster.
+Créer en local un fichier nommé backup.sh (ou n'importe quel nom .sh), mettez le code suivant : 
+<code>#!/bin/sh
+DATE=`date -I`
+find /home/[logincompte]/savebdd/bdd* -mtime -1 -exec rm {} \;
+mysqldump -u [loginuserbdd] -p[pwduserbdd] --databases [namebdd] --single-transaction | gzip > /home/[logincompte]/savebdd/bddbackup_${DATE}.sql.gz</code>
+
+<br />
+Remplacer : 
+<code>[logincompte]</code> : nom d'utilisateur chez l'hébergeur
+<code>[loginuserbdd]</code> : login de l'utilisateur de la bdd
+<code>[pwduserbdd]</code> : pwd de l'utilisateur de la bdd (attention, dans le script, il ne faut pas mettre d'espace entre "-p" et le pwd).
+<code>[namebdd]</code> : nom de la BDD
+<br />
+Explication des lignes de code : 
+Pour mémoriser la date dans une variable (date qui va permettre de construire le nom du fichier) :
+<code>DATE=`date -I`</code>
+Pour supprimer un éventuel précédent fichier commençant par "bdd" dans le dossier de sauvegarde, afin de ne garder qu'un fichier (on pourrait très bien en garder plusieurs) : 
+<code>find /home/[logincompte]/savebdd/bdd* -mtime -1 -exec rm {} \;</code>
+Pour récupérer le script sql de la bdd et l'enregistrer dans un fichier zippé portant le nom de "bddbackup_" suivi de la date et l'extension ".sql.gz", dans le dossier "savebdd" en racine du compte : 
+<code>mysqldump -u [loginuserbdd] -p[pwduserbdd] --databases [namebdd] --single-transaction | gzip > /home/[logincompte]/savebdd/bddbackup_${DATE}.sql.gz</code>
+<h4>Mettre le fichier au format Linux</h4>
+Aller sur SourceForge pour récupérer le logiciel dos2linux : 
+"https://sourceforge.net/projects/dos2unix/":https://sourceforge.net/projects/dos2unix/
+Désipper le fichier récupéré, aller dans le dossier bin du dossier dézippé : normalement il contient le fichier dos2linux.exe. 
+Pour que ce soit plus simple, copier le fichier dans le dossier où le fichier backup.sh a été créé (ou l'inverse). Ouvrir en mode admin une fenêtre de commandes, se positionner dans le dossier qui contient les 2 fichiers et taper la commande : 
+<pre><code>dos2unix.exe backup.sh</code></pre>
+Normalement, le fichier backup.sh a été réenregistré au bon format : il ne faut plus y toucher. Si par la suite, vous modifiez son contenu, il faut à nouveau le convertir au format Linux.
+<h4>Transférer le fichier chez l'hébergeur</h4>
+Avec FileZilla, se connecter au compte : 
+- Créer en racine, le dossier "savebdd", faire un clic droit sur le dossier > "Droits d'accès au fichier", cocher toutes les cases de permissions puis "OK".
+- Transférer le fichier backup.sh dans le dossier savebdd, faire un clic droit sur le fichier transféré > "Droits d'accès au fichier", cocher toutes les cases de permissions puis "OK".
+<h4>Créer une tâche Cron (automatisée)</h4>
+Dans PlanetHoster, aller dans votre "panneau" et, dans le menu de gauche, sélectionner "Crons".
+Dans "Taches crons", cliquez sur "Ajouter".
+Dans les "Paramètres communs", choisir la fréquence (par exemple "une fois par jour", mais pour faire un test, choisir plutôt "Toutes les minutes").
+Dans "Commande", taper la commande : 
+<pre><code>/home/[logincompte]/savebdd/backup.sh</code></pre>
+(en remplaçant [logincompte]par votre login utilisateur ftp, comme plus haut)
+Puis cliquer sur "soumettre".
+De retour dans la page des tâches, en bas, partie "Cron courriel", mettre une adresse mail valide qui permet de recevoir les éventuelles erreurs.
+Normalement, si tout fonctionne, un fichier portant un nom similaire à celui-ci (avec une date différente) : 
+bddbackup_2022-09-24.sql.gz
+est enregistré dans le même dossier que backup.sh.
+Il est possible de le voir en rafraichissant la page de FileZilla ou directement sur le ftp de PlanetHoster.
+Télécharger le fichier, le dézipper et l'ouvrir : normalement il contient le script de la BDD.
+En cas de problème sur la BDD, il suffira de la vider en ligne et d'exécuter à nouveau le script.
+Une fois le test terminé, il est possible de supprimer la tâche (dans la page "Tâches Cron", sur la ligne de la commande, clic sur la corbeille dans "Actions") ou de la modifier (par exemple en mettant "une fois par jour").
+<h3>Démarche sous Windows (si déploiement dans une VM Windows)</h3>
+<h4>Permettre l'accès à la commande mysqldump</h4>
+Dans les variables d'environnement, variables système, variable path, ajouter le chemin pour accéder à mysqldump qui se troue par exemple dans :
+C:\wamp64\bin\mysql\mysql5.7.31\bin
+Attention, le chemin est peut-être différent, suivant la version de MySQL.
+<h4>Créer le dossier de sauvegarde et le script</h4>
+Quelque part sur le disque, créer un dossier qui va récupérer les sauvegardes (par exemple "savebdd" en racine de C).
+Dans ce dossier (ou à n'importe quel endroit), créer un fichier d'extension bat contenant le script suivant :
+<code>set D=%date%
+set DA=%D:/=-%
+mysqldump -u [loginuserbdd] -p[pwduserbdd] --databases [namebdd] --single-transaction > "C:\savebdd\bddbackup_%DA%.sql"</code>
+<br />
+Remplacer :
+<code>[loginuserbdd]</code> : login de l’utilisateur de la bdd
+<code>[pwduserbdd]</code> : pwd de l’utilisateur de la bdd (attention, dans le script, il ne faut pas mettre d’espace entre “-p” et le pwd).
+<code>[namebdd]</code> : nom de la BDD
+<br />
+Explications des lignes :
+Pour mémoriser, dans la variable D, la date du jour au format jj/mm/aaaa (date qui va permettre de construire le nom du fichier) :
+<code>set D=%date%</code>
+Pour mémoriser dans la DA le contenu de D en remplaçant les "/" par des "-" (car "/" est interdit dans un nom de fichier) :
+<code>DA=%D:/=-%</code>
+Pour récupérer le script sql de la bdd et l’enregistrer dans un fichier sql portant le nom de “bddbackup_” suivi de la date et l’extension “.sql”, dans le dossier “savebdd” en racine de C :
+<code>mysqldump -u [loginuserbdd] -p[pwduserbdd] --databases [namebdd] --single-transaction > "C:\savebdd\bddbackup_%DA%.sql"</code>
+<br />
+Il est conseillé de tester le fichier bat en double cliquant dessus ou en le lançant dans une fenêtre de commandes. Normalement le fichier de sauvegarde se trouve dans C:\savebdd et contient le script pour créer et remplir la BDD.
+<h4>Créer une tâche automatisée</h4>
+Pour automatiser la sauvegarde :
+- Par le menu Windows, ouvrir le planificateur de tâches.
+- Menu "Action > Créer une tâche de base".
+- Donner un nom et éventuellement une description puis Suivant.
+- Choisir la fréquence (par exemple tous les jours) puis Suivant.
+- Changer la date et l'heure de démarrage ou cliquer directement sur Suivant.
+- Partie Action, choisir "Démarrer le programme" puis Suivant.
+- Aller chercher le fichier de script puis Suivant et Terminer.
+- Vérifier que la tâche est bien enregistrée et fermer le planificateur de tâches.
