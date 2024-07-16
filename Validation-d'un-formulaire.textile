@@ -1,0 +1,49 @@
+
+Il est possible de réaliser des tests sur le contenu d'un formulaire, au moment du clic sur le bouton Submit, avant que les informations soient envoyées. Cela permet de bloquer le Submit et de personnaliser les messages d'erreurs qui s'affichent dans le formulaire.
+
+<h3>Méthode de validation</h3>
+
+Dans l'entity reliée au formulaire (entity Formation), ajoutez la méthode validate qui possède une signature précise et qui doit obligatoirement être précédée d'un commentaire avec une annotation assert précise :
+
+<pre><code>/**
+ * @Assert\Callback
+ * @param ExecutionContextInterface $context
+ */
+public function validate(ExecutionContextInterface $context)
+{ …</code></pre>
+
+Il faut aussi insérer les uses correspondants :
+
+<pre><code>use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;</code></pre>
+<h3>Message d'erreur</h3>
+Cette méthode peut contenir différents tests sur la validité des données saisies.
+En cas d'échec, il est alors possible de demander de bloquer le Submit et d'afficher un message spécifique sur le champ concerné dans le formulaire. Voici la syntaxe :
+
+<pre><code>$context->buildViolation("message à afficher")
+    ->atPath('nom_du_champ')
+    ->addViolation();    </code></pre>
+
+Par exemple, imaginons que l'on veuille récupérer une image (picture) par son URL (et non fabriquer l'URL), ce qui est déconseillé, mais c'est pour donner un exemple : 
+Pour tester si l'url de la picture saisie pointe sur une image de la bonne taille, il est possible d'utiliser la fonction php getimagesize qui retourne un tableau de 2 cases contenant respectivement la largeur et la hauteur de l'image. Cette fonction retourne false si le paramètre n'est pas une image.
+Puisqu'on est dans l'entity, les informations saisies peuvent être récupérées dans les propriétés.
+Il est alors possible de faire un double test :
+
+<pre><code>$picture = $this->getPicture();
+if($picture != null && $picture != ""){
+    $taillePicture = @getimagesize($picture);
+    if(!($taillePicture==false)){
+        if ($taillePicture[0]>640 || $ taillePicture[1]>480){
+            $context->buildViolation("Cette image est trop grande (640x480 max)")
+                ->atPath('picture')
+                ->addViolation();
+        }       
+    }else{
+        $context->buildViolation("Ce n'est pas une image")
+            ->atPath('picture')
+            ->addViolation();
+    }
+}</code></pre>
+
+<strong>Important :</strong>
+Remarquez le @ devant la fonction getimagesize : cela évite de provoquer une erreur qui n'est pas capturée par try/catch (en PHP,  try/catch ne capture pas tous les types d'erreurs).
