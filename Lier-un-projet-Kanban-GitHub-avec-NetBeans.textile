@@ -1,0 +1,14 @@
+Le but est de faire un suivi du projet sous GitHub en enregistrant les tâches à réaliser dans les issues et en les mettant à jour à partir de NetBeans.
+<h3>Créer un projet kanban dans le dépôt GitHub</h3>
+Dans GitHub, cliquer sur le profil > Your projects > New project. Choisir "Board" puis "Create".
+Une fois le projet créé, changer le nom (en cliquant directement sue le nom), par exemple en lui donnant le nom de l'application concernée.
+Aller dans le dépôt concerné par ce projet > onglet "Projects" > add project. Sélectionner le projet : il va être attaché au dépôt.
+<h3>Créer des issues à insérer dans le projet</h3>
+Dans l'onglet "Issues", cliquer sur "new issue", donner un titre, un contenu puis, à droite, sélectionner "Assignnees", "Labels" > "enhancement", "Project" > le nom du projet kanban, 
+<h3>Gérer la progression dans le projet kanban</h3>
+Retourner dans l'onglet "Projects", ouvrir le projet : les issues qui viennent d'être insérées sont à gauche. Il : il est possible de les déplacer directement en les faisant glisser. Par exemple, les placer dans "to do" puis, il est possible de déplacer la tâche à commencer, dans la colonne "in progress". 
+<h3>Gérer les issues directement dans NetBeans</h3>
+Dans NetBeans, il faut au préalable installer le plug-in "GitHub Issues Support" (dans le menu "Tools > plugins").
+Puis menu "Window > Tasks", partie "Repositories", dérouler "Open" du dépôt : vous devriez voir les tâches ouvertes.
+A chaque commit, dans la fenêtre du commit, en bas, il faudra ouvrir "Update Task" pour sélectionner la tâche concernée et préciser qu'elle est terminée ("Resolve as FIXED" et "After Push"). Si vous ne voyez plus les tâches non terminées, c'est peut-être que la liste ne s'est pas mise à jour : refaire "Window > Tasks".
+Une fois le push réalisé, de retour dans le dépôt de GitHub, dans le projet kanban, la tâche a changé de colonne.
