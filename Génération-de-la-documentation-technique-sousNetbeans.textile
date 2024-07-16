@@ -1,0 +1,31 @@
+Récupérez le fichier phpDocumentor.phar avec le lien suivant :
+"https://phpdoc.org/phpDocumentor.phar":https://phpdoc.org/phpDocumentor.phar
+
+Copiez le fichier dans le dossier ext de votre php sous wamp (par exemple dans C:\wamp64\bin\php\php7.4.9\ext).
+<h3>Génération dans Netbeans</h3>
+Dans Netbeans, allez dans le "Tools > Options > PHP", onglet "Frameworks & Tools", sélectionnez à gauche "phpDocumentor", à droite cliquez sur "Browse" à droite de "phpDocumentor script" et sélectionnez le fichier phar que vous venez de copier. Cliquez sur Apply puis OK.
+
+Dans NetBeans, faites un clic droit sur le projet (à gauche) > Properties. À gauche, vers le bas, sélectionnez "Documentation". Documentation Provider : sélectionnez "phpDocummentor". Dans "Target Directory", sélectionnez un chemin de dossier que vous aurez préalablement créé pour récupérer la documentation technique (ne mettez pas le dossier dans le projet). Dans "Title", normalement il y a le nom du projet : laissez ce nom. Cliquez sur OK.
+
+Dans NetBeans, faites un clic droit sur le projet (à gauche) > Generate documentation. La génération de la documentation est très longue (8mn ?) car elle prend en compte tous les fichiers, même ceux générés par Symfony. Pour voir la progression, allez dans le menu "Window > Output" pour afficher en bas, l'onglet correspondant. Une fois la génération terminée, même si vous obtenez des erreurs de fichiers vendor non parsés, ce n'est pas grave. Au final, la page de la documentation s'ouvre automatiquement. En allant dans le namespace "App", on retrouve la partie qui a été codée.
+
+<strong>Attention, si vous obtenez l'erreur :</strong>
+ 
+<code>The "--progressbar" option does not exist</code>
+
+Dans la zone de sortie où se trouve cette erreur, récupérez la première ligne qui doit ressembler à ceci (attention certains de vos paramètres sont sûrement différents) :
+
+<code>"C:\wamp64\bin\php\php7.4.9\php.exe" "C:\wamp64\bin\php\php7.4.9\ext\phpDocumentor.phar" "run" "--ansi" "--progressbar" "--directory" "C:/wamp64/www/mediatekformation" "--target" "C:/wamp64/www/mesdiatekformation_doc" "--title" "mediatekformation"</code>
+
+Collez cette ligne dans un éditeur de texte, enlevez le paramètre "--progressbar" (ainsi que les guillemets qui l'entourent), collez la ligne de commande complète dans une fenêtre de commandes (ouverte en mode admin) et exécutez.
+La génération de la documentation devrait fonctionner.
+Si vous obtenez une erreur de droit d'accès, alors utilisez le mode opératoire qui suit ("génération hors Netbeans").
+<h3>Génération hors Netbeans</h3>
+Si vous avez déjà généré la documentation avec les explications précédentes, alors videz le dossier de la documentation ou créez un nouveau dossier.
+Avec les explications précédentes, vous avez vu qu'il est possible de générer la documentation technique directement en ligne de commandes. Du coup il est possible de préciser un sous-répertoire, pour éviter un parse de tous les fichiers, même ceux générés par Symfony (vendor...).
+Ouvrez une fenêtre de commandes (en mode admin) et collez la commande suivante, après avoir corrigé les noms des chemins et fichiers : 
+
+<pre><code>"C:\wamp64\bin\php\php7.4.9\php.exe" "C:\wamp64\bin\php\php7.4.9\ext\phpDocumentor.phar" "run" "--ansi" "--directory" "C:/wamp64/www/mediatekformation/src" "--target" "C:/wamp64/www/mediatekformation_doc" "--title" "mediatekformation"</code></pre>
+
+Remarquez que cette fois, le chemin vers le dossier (directory) à parser, a été complété par "/src" pour ne prendre en compte que les classes qui ont été ajoutées par le dévzloppeur. 
+La génération de la documentation est nettement plus rapide (quelques secondes). En revanche, la documentation ne s'ouvre pas automatiquement : il faut double cliquer sur le fichier index.html qui est dans le dossier contenant la documentation. 
