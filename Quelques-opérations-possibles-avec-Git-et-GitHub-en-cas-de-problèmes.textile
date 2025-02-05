@@ -17,9 +17,14 @@ En local, avec l'explorateur de fichier Windows (donc pas dans une fenêtre de c
 <pre><code>git push origin +master --force</code></pre>
 
 <br>Pour supprimer un fichier de tous les dépôts en local sur git :
-<pre><code>git filter-branch -f --tree-filter "rm -rf [chemin du fichier]" --prune-empty -- --all</code></pre>
+<pre><code>git filter-branch -f --tree-filter "rm -rf [chemin/nom du fichier]" --prune-empty -- --all</code></pre>
 Exemple :
 <pre><code>git filter-branch -f --tree-filter "rm -rf public/images/visites/image.jpg" --prune-empty -- --all</code></pre>
+
+<br>Pour ajouter un fichier dans tous les dépôts en local sur git :
+<pre><code>git filter-branch --tree-filter 'cp [chemin/nom du fichier] . && git add [nom du fichier]' -- --all</code></pre>
+Exemple (ajout du fichier 'habilitations.sql' qui se trouve actuellement dans 'C:\sauve', en racine de tous les commits actuellement enregistrés) :
+<pre><code>git filter-branch --tree-filter 'cp C:/sauve/habilitations.sql . && git add habilitations.sql' -- --all</code></pre>
 
 <br>Pour supprimer une branche :
 <pre><code>git branch -D [nom_de_la_branche]</code></pre>
