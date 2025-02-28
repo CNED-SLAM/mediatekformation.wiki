@@ -6,9 +6,14 @@ Cette solution va être présentée sous 2 versions :
 
 <strong>Attention :
 PlanetHoster a malheureusement changé son offre gratuite qui ne permet plus d'insérer des tâches Cron :-(
-Ca veut dire qu'il faudrait trouver un hébergeur. En attendant que je trouve de mon côté et si vous ne trouvez pas de votre côté, suivez tout de même toute la démarche pour l'expliquer dans le compte rendu, puis terminez en précisant que l'exécution du script n'est pas possible dans la version gratuite de l'offre de l'hébergeur.</strong>
-<h3>Démarche sous Linux (si déploiement chez un hébergeur)</h3>
-<h4>Créer un fichier de script</h4>
+Ca veut dire qu'il faudrait trouver un autre hébergeur.<br>
+Il semblerait aussi qu'il soit possible de créer des tâches cron externalisées avec le site suivant, mais je n'ai pas encore testé (si vous testez, je veux bien un retour) :<br>
+<a href="https://cron-job.org/en/">https://cron-job.org/en/</a><br>
+Si vous ne trouvez pas un moyen de gérer la tâche cron, suivez tout de même toute la démarche pour l'expliquer dans le compte rendu, puis terminez en précisant que l'exécution du script n'est pas possible dans la version gratuite de l'offre de l'hébergeur.</strong>
+
+
+<h1>Démarche sous Linux (si déploiement chez un hébergeur)</h1>
+<h2>Créer un fichier de script</h2>
 Le script suivant doit permettre d'enregistrer le script de la bdd, dans un fichier nommé "bddbackup_" suivi de la date et l'extension ".sql.gz", dans le dossier "savebdd" en racine du compte. Sous PlanetHoster, le chemin pour arriver à un dossier est "\home\" suivi du login du compte (ftp), suivi de "\" et du nom du dossier concerné. Par la suite, on va partir du principe qu'on a créé le dossier "savebdd" en racine du compte (donc au même niveau que "www") chez PlanetHoster.
 Créer en local un fichier nommé backup.sh (ou n'importe quel nom .sh), mettez le code suivant : 
 <code>#!/bin/sh
@@ -30,18 +35,18 @@ Pour supprimer un éventuel précédent fichier commençant par "bdd" dans le do
 <code>find /home/[logincompte]/savebdd/bdd* -mtime -1 -exec rm {} \;</code>
 Pour récupérer le script sql de la bdd et l'enregistrer dans un fichier zippé portant le nom de "bddbackup_" suivi de la date et l'extension ".sql.gz", dans le dossier "savebdd" en racine du compte : 
 <code>mysqldump -u [loginuserbdd] -p[pwduserbdd] --databases [namebdd] --single-transaction | gzip > /home/[logincompte]/savebdd/bddbackup_${DATE}.sql.gz</code>
-<h4>Mettre le fichier au format Linux</h4>
+<h2>Mettre le fichier au format Linux</h2>
 Aller sur SourceForge pour récupérer le logiciel dos2linux : 
 "https://sourceforge.net/projects/dos2unix/":https://sourceforge.net/projects/dos2unix/
 Désipper le fichier récupéré, aller dans le dossier bin du dossier dézippé : normalement il contient le fichier dos2linux.exe. 
 Pour que ce soit plus simple, copier le fichier dans le dossier où le fichier backup.sh a été créé (ou l'inverse). Ouvrir en mode admin une fenêtre de commandes, se positionner dans le dossier qui contient les 2 fichiers et taper la commande : 
 <pre><code>dos2unix.exe backup.sh</code></pre>
 Normalement, le fichier backup.sh a été réenregistré au bon format : il ne faut plus y toucher. Si par la suite, vous modifiez son contenu, il faut à nouveau le convertir au format Linux.
-<h4>Transférer le fichier chez l'hébergeur</h4>
+<h2>Transférer le fichier chez l'hébergeur</h2>
 Avec FileZilla, se connecter au compte : 
 - Créer en racine, le dossier "savebdd", faire un clic droit sur le dossier > "Droits d'accès au fichier", cocher toutes les cases de permissions puis "OK".
 - Transférer le fichier backup.sh dans le dossier savebdd, faire un clic droit sur le fichier transféré > "Droits d'accès au fichier", cocher toutes les cases de permissions puis "OK".
-<h4>Créer une tâche Cron (automatisée)</h4>
+<h2>Créer une tâche Cron (automatisée)</h2>
 Dans PlanetHoster, aller dans votre "panneau" et, dans le menu de gauche, sélectionner "Crons".
 Dans "Taches crons", cliquez sur "Ajouter".
 Dans les "Paramètres communs", choisir la fréquence (par exemple "une fois par jour", mais pour faire un test, choisir plutôt "Toutes les minutes").
@@ -57,12 +62,12 @@ Il est possible de le voir en rafraichissant la page de FileZilla ou directement
 Télécharger le fichier, le dézipper et l'ouvrir : normalement il contient le script de la BDD.
 En cas de problème sur la BDD, il suffira de la vider en ligne et d'exécuter à nouveau le script.
 Une fois le test terminé, il est possible de supprimer la tâche (dans la page "Tâches Cron", sur la ligne de la commande, clic sur la corbeille dans "Actions") ou de la modifier (par exemple en mettant "une fois par jour").
-<h3>Démarche sous Windows (si déploiement dans une VM Windows)</h3>
-<h4>Permettre l'accès à la commande mysqldump</h4>
+<h1>Démarche sous Windows (si déploiement dans une VM Windows)</h1>
+<h2>Permettre l'accès à la commande mysqldump</h2>
 Dans les variables d'environnement, variables système, variable path, ajouter le chemin pour accéder à mysqldump qui se troue par exemple dans :
 C:\wamp64\bin\mysql\mysql5.7.31\bin
 Attention, le chemin est peut-être différent, suivant la version de MySQL.
-<h4>Créer le dossier de sauvegarde et le script</h4>
+<h2>Créer le dossier de sauvegarde et le script</h2>
 Quelque part sur le disque, créer un dossier qui va récupérer les sauvegardes (par exemple "savebdd" en racine de C).
 Dans ce dossier (ou à n'importe quel endroit), créer un fichier d'extension bat contenant le script suivant :
 <code>set D=%date%
@@ -83,7 +88,7 @@ Pour récupérer le script sql de la bdd et l’enregistrer dans un fichier sql 
 <code>mysqldump -u [loginuserbdd] -p[pwduserbdd] --databases [namebdd] --single-transaction > "C:\savebdd\bddbackup_%DA%.sql"</code>
 <br />
 Il est conseillé de tester le fichier bat en double cliquant dessus ou en le lançant dans une fenêtre de commandes. Normalement le fichier de sauvegarde se trouve dans C:\savebdd et contient le script pour créer et remplir la BDD.
-<h4>Créer une tâche automatisée</h4>
+<h2>Créer une tâche automatisée</h2>
 Pour automatiser la sauvegarde :
 - Par le menu Windows, ouvrir le planificateur de tâches.
 - Menu "Action > Créer une tâche de base".
