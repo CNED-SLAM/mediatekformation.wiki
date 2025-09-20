@@ -1,7 +1,11 @@
 Le but est d'installer et configurer Keycloak en ligne et en HTTPS pour pouvoir l'exploiter en toute sécurité. Il pourra alors être utilisé par un site en ligne (HTTP ou HTTPS) ou même une application locale.
 
 Remarque : 
-Pour ne pas avoir de surprises, respectez les versions proposées. Si ces versions ne sont plus disponibles, essayez de vous adapter. Pour les étudiants du CNED, en cas de blocage, posez des questions dans la zone d'échange de votre espace de formation.
+Pour ne pas avoir de surprises, respectez les versions proposées. Si ces versions ne sont plus disponibles, essayez de vous adapter. 
+
+<strong>Important :</strong>
+Pour les étudiants du CNED, vous ne devez pas utiliser Keycloak pour l'accès authentifié à la partie admin du site, mais l'accès authentifié directement dans Symfony. 
+
 <h1>Partie 1 : Installer Keycloak dans une VM</h1>
 Keycloak peut être installé dans une VM en ligne. La suite explique comment créer une VM dans Microsoft Azure, en partant du principe que vous avez un compte. 
 Il est possible de l'installer dans une VM Linux ou Windows. 
