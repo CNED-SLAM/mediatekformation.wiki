@@ -2,7 +2,7 @@ Il existe plusieurs moyens pour gérer la sauvegarde d'une BDD.
 Voici une solution pour programmer une sauvegarde à fréquence constante (par exemple une sauvegarde quotidienne).
 Cette solution va être présentée sous 2 versions : 
 - Pour un hébergeur sous Linux (ici, PlanetHoster mais ce serait la même logique pour un autre hébergeur sous Linux qui accepte une tâche "cron").
-- Pour Windows (par exemple dans le cas du déploiement dans une VM Windows).
+- Pour Windows (par exemple dans le cas du déploiement dans une VM Windows, mais à priori vous n'utiliserez pas cette option).
 
 <strong>Attention :
 PlanetHoster a malheureusement changé son offre gratuite qui ne permet plus d'insérer des tâches Cron :-(
